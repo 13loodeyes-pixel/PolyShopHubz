@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "29607398431",
+    "project_id": "polyshophubz-3b334",
+    "storage_bucket": "polyshophubz-3b334.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:29607398431:android:e0f75904c96194631fd92a",
+        "android_client_info": {
+          "package_name": "com.puo_marketplace"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "29607398431-ah2kjnunpc8qu2tlt7736g0fci1p3dfr.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.puo_marketplace",
+            "certificate_hash": "5e8f16062ea3cd2c4a0d547876baa6f38cabf625"
+          }
+        },
+        {
+          "client_id": "29607398431-gijaeif57h6bppfpp6ltvj4blvkaaonl.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBm1XrIOuCxU63rASYs6CSMg-6y52gcGxI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "29607398431-c8ht4pdjrvks7jm93dvno9b0loj7usa8.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
