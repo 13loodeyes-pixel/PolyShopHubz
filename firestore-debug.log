@@ -1,0 +1,233 @@
+import React, { useState } from 'react';
+import { View, Text, TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native';
+import firestore from '@react-native-firebase/firestore';
+import { firebase } from '@react-native-firebase/app';
+
+const FirestoreConnectionTest = () => {
+  const [status, setStatus] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  // Log on component mount to verify imports
+  React.useEffect(() => {
+    console.log('=== FIREBASE DEBUG ===');
+    console.log('Firestore imported:', typeof firestore);
+    console.log('Firebase imported:', typeof firebase);
+    
+    try {
+      const app = firebase.app();
+      console.log('Firebase app:', app.name);
+      console.log('Project ID:', app.options.projectId);
+    } catch (error) {
+      console.error('Firebase app error:', error.message);
+    }
+  }, []);
+
+  // Check Firebase initialization
+  const checkFirebaseConfig = () => {
+    try {
+      const app = firebase.app();
+      const projectId = app.options.projectId;
+      setStatus(`✅ Firebase Initialized\n\nProject ID: ${projectId}\nApp Name: ${app.name}`);
+    } catch (error) {
+      setStatus(`❌ Firebase NOT initialized\n\n${error.message}`);
+    }
+  };
+
+  const testConnection = async () => {
+    setLoading(true);
+    setStatus('Testing connection...');
+
+    const timeoutPromise = new Promise((_, reject) => 
+      setTimeout(() => reject(new Error('Connection timeout after 10 seconds')), 10000)
+    );
+
+    try {
+      // Method 1: Try to write a test document with timeout
+      const testRef = firestore().collection('connectionTest').doc('test');
+      
+      await Promise.race([
+        testRef.set({
+          message: 'Connection test',
+          timestamp: firestore.FieldValue.serverTimestamp(),
+        }),
+        timeoutPromise
+      ]);
+
+      // Method 2: Try to read the document back
+      const doc = await Promise.race([
+        testRef.get(),
+        timeoutPromise
+      ]);
+      
+      if (doc.exists) {
+        setStatus('✅ SUCCESS: Firestore is connected and working!\n\nData written and read successfully.');
+        
+        // Clean up test document
+        await testRef.delete();
+      } else {
+        setStatus('⚠️ WARNING: Document was not found after writing.');
+      }
+    } catch (error) {
+      if (error.message.includes('timeout')) {
+        setStatus(`⏱️ TIMEOUT: Connection is taking too long.\n\nPossible issues:\n• Poor network connection\n• Firestore rules blocking access\n• Firebase not properly configured`);
+      } else {
+        setStatus(`❌ ERROR: ${error.message}\n\nCode: ${error.code || 'N/A'}\n\nFull error: ${JSON.stringify(error, null, 2)}`);
+      }
+      console.error('Full Firestore error:', JSON.stringify(error, null, 2));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const testReadOnly = async () => {
+    setLoading(true);
+    setStatus('Testing read connection...');
+
+    try {
+      // Try to read from a collection
+      const snapshot = await firestore()
+        .collection('connectionTest')
+        .limit(1)
+        .get();
+
+      setStatus(`✅ READ SUCCESS: Connected to Firestore!\n\nFound ${snapshot.size} document(s).`);
+    } catch (error) {
+      setStatus(`❌ READ ERROR: ${error.message}\n\nCode: ${error.code || 'N/A'}\n\nFull error: ${JSON.stringify(error, null, 2)}`);
+      console.error('Full Firestore read error:', JSON.stringify(error, null, 2));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const simpleWriteTest = async () => {
+    setLoading(true);
+    setStatus('Testing simple write...');
+
+    try {
+      // Simple write without timestamp
+      await firestore()
+        .collection('testCollection')
+        .add({
+          test: 'hello',
+          number: 123,
+          created: new Date().toISOString(),
+        });
+
+      setStatus('✅ WRITE SUCCESS: Data written successfully!');
+    } catch (error) {
+      setStatus(`❌ WRITE ERROR: ${error.message}\n\nCode: ${error.code || 'N/A'}\n\nFull error: ${JSON.stringify(error, null, 2)}`);
+      console.error('Full write error:', JSON.stringify(error, null, 2));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <View style={styles.container}>
+      <Text style={styles.title}>Firestore Connection Test</Text>
+
+      <TouchableOpacity
+        style={styles.button}
+        onPress={testConnection}
+        disabled={loading}
+      >
+        <Text style={styles.buttonText}>
+          {loading ? 'Testing...' : 'Test Write & Read'}
+        </Text>
+      </TouchableOpacity>
+
+      <TouchableOpacity
+        style={[styles.button, styles.buttonSecondary]}
+        onPress={testReadOnly}
+        disabled={loading}
+      >
+        <Text style={styles.buttonText}>
+          Test Read Only
+        </Text>
+      </TouchableOpacity>
+
+      <TouchableOpacity
+        style={[styles.button, styles.buttonTertiary]}
+        onPress={simpleWriteTest}
+        disabled={loading}
+      >
+        <Text style={styles.buttonText}>
+          Simple Write Test
+        </Text>
+      </TouchableOpacity>
+
+      <TouchableOpacity
+        style={[styles.button, styles.buttonInfo]}
+        onPress={checkFirebaseConfig}
+        disabled={loading}
+      >
+        <Text style={styles.buttonText}>
+          Check Firebase Config
+        </Text>
+      </TouchableOpacity>
+
+      {loading && <ActivityIndicator size="large" color="#4285F4" style={styles.loader} />}
+
+      {status !== '' && (
+        <View style={styles.statusContainer}>
+          <Text style={styles.statusText}>{status}</Text>
+        </View>
+      )}
+    </View>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    padding: 20,
+    backgroundColor: '#fff',
+    justifyContent: 'center',
+  },
+  title: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    marginBottom: 30,
+    textAlign: 'center',
+    color: '#333',
+  },
+  button: {
+    backgroundColor: '#4285F4',
+    padding: 15,
+    borderRadius: 8,
+    marginBottom: 15,
+    alignItems: 'center',
+  },
+  buttonSecondary: {
+    backgroundColor: '#34A853',
+  },
+  buttonTertiary: {
+    backgroundColor: '#FBBC04',
+  },
+  buttonInfo: {
+    backgroundColor: '#9C27B0',
+  },
+  buttonText: {
+    color: '#fff',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  loader: {
+    marginVertical: 20,
+  },
+  statusContainer: {
+    marginTop: 20,
+    padding: 15,
+    backgroundColor: '#f5f5f5',
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#ddd',
+  },
+  statusText: {
+    fontSize: 14,
+    color: '#333',
+    lineHeight: 22,
+  },
+});
+
+export default FirestoreConnectionTest;

@@ -8,26 +8,24 @@ import {
   Modal,
   Image,
   ScrollView,
-  Share
+  Share,
+  SafeAreaView,
+  StatusBar,
 } from 'react-native';
-import FontAwesome from 'react-native-vector-icons/FontAwesome';
+import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 
 const Buy = ({ route, navigation }) => {
-  // Add safety checks for route and params
   const item = route?.params?.item || {
     title: 'Unknown Item',
     description: 'No description available',
     price: 0,
     category: 'General',
     condition: 'Used',
-    location: 'Not specified',
-    id: Date.now().toString()
+    id: Date.now().toString(),
   };
 
   const [showQR, setShowQR] = useState(false);
-  const [paymentConfirmed, setPaymentConfirmed] = useState(false);
 
-  // Generate Maybank QR code URL (example)
   const generateQRCode = (amount, reference) => {
     return `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=MAYBANK_PAYMENT_${reference}_RM${amount}`;
   };
@@ -37,14 +35,8 @@ const Buy = ({ route, navigation }) => {
       'Confirm Purchase',
       `Are you sure you want to buy "${item.title}" for RM ${item.price?.toFixed(2)}?`,
       [
-        {
-          text: 'Cancel',
-          style: 'cancel'
-        },
-        {
-          text: 'Confirm',
-          onPress: () => setShowQR(true)
-        }
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Confirm', onPress: () => setShowQR(true) },
       ]
     );
   };
@@ -54,14 +46,10 @@ const Buy = ({ route, navigation }) => {
       'Payment Confirmation',
       'Have you completed the payment?',
       [
-        {
-          text: 'Not Yet',
-          style: 'cancel'
-        },
+        { text: 'Not Yet', style: 'cancel' },
         {
           text: 'Yes, Paid',
           onPress: () => {
-            setPaymentConfirmed(true);
             setShowQR(false);
             Alert.alert(
               'Success',
@@ -73,12 +61,12 @@ const Buy = ({ route, navigation }) => {
                     if (navigation) {
                       navigation.navigate('Dashboard');
                     }
-                  }
-                }
+                  },
+                },
               ]
             );
-          }
-        }
+          },
+        },
       ]
     );
   };
@@ -94,34 +82,27 @@ const Buy = ({ route, navigation }) => {
   };
 
   return (
-    <ScrollView style={styles.container}>
-      <View style={styles.content}>
-        {/* Item Details */}
-        <View style={styles.itemCard}>
+    <SafeAreaView style={styles.container}>
+      <StatusBar barStyle="dark-content" backgroundColor="#fff" />
+      <View style={styles.header}>
+        <Text style={styles.headerTitle}>Checkout</Text>
+      </View>
+      <ScrollView style={styles.content}>
+        <View style={styles.card}>
           <Text style={styles.sectionTitle}>Item Details</Text>
           <Text style={styles.itemTitle}>{item.title}</Text>
           <Text style={styles.itemDescription}>{item.description}</Text>
-          
           <View style={styles.detailRow}>
             <Text style={styles.detailLabel}>Category:</Text>
             <Text style={styles.detailValue}>{item.category}</Text>
           </View>
-          
           <View style={styles.detailRow}>
             <Text style={styles.detailLabel}>Condition:</Text>
             <Text style={styles.detailValue}>{item.condition}</Text>
           </View>
-          
-          {item.location && (
-            <View style={styles.detailRow}>
-              <Text style={styles.detailLabel}>Location:</Text>
-              <Text style={styles.detailValue}>{item.location}</Text>
-            </View>
-          )}
         </View>
 
-        {/* Price Summary */}
-        <View style={styles.priceCard}>
+        <View style={styles.card}>
           <Text style={styles.sectionTitle}>Price Summary</Text>
           <View style={styles.priceRow}>
             <Text style={styles.priceLabel}>Item Price:</Text>
@@ -134,8 +115,7 @@ const Buy = ({ route, navigation }) => {
           </View>
         </View>
 
-        {/* Payment Method */}
-        <View style={styles.paymentCard}>
+        <View style={styles.card}>
           <Text style={styles.sectionTitle}>Payment Method</Text>
           <View style={styles.paymentMethod}>
             <Image
@@ -147,16 +127,14 @@ const Buy = ({ route, navigation }) => {
           </View>
         </View>
 
-        {/* Confirm Button */}
         <TouchableOpacity 
           style={styles.confirmButton}
           onPress={handleConfirmPurchase}
         >
-          <FontAwesome name="shopping-cart" size={20} color="#fff" />
-          <Text style={styles.confirmButtonText}>Confirm Purchase</Text>
+          <Icon name="shield-check-outline" size={24} color="#fff" />
+          <Text style={styles.confirmButtonText}>Proceed to Payment</Text>
         </TouchableOpacity>
 
-        {/* QR Code Modal */}
         <Modal
           visible={showQR}
           transparent={true}
@@ -168,7 +146,7 @@ const Buy = ({ route, navigation }) => {
               <View style={styles.modalHeader}>
                 <Text style={styles.modalTitle}>Scan to Pay</Text>
                 <TouchableOpacity onPress={() => setShowQR(false)}>
-                  <FontAwesome name="times" size={24} color="#333" />
+                  <Icon name="close" size={24} color="#333" />
                 </TouchableOpacity>
               </View>
 
@@ -187,46 +165,33 @@ const Buy = ({ route, navigation }) => {
 
               <View style={styles.instructionsContainer}>
                 <Text style={styles.instructionsTitle}>How to Pay:</Text>
-                <View style={styles.instructionRow}>
-                  <Text style={styles.instructionNumber}>1.</Text>
-                  <Text style={styles.instructionText}>Open Maybank2u app</Text>
-                </View>
-                <View style={styles.instructionRow}>
-                  <Text style={styles.instructionNumber}>2.</Text>
-                  <Text style={styles.instructionText}>Tap on QR Pay</Text>
-                </View>
-                <View style={styles.instructionRow}>
-                  <Text style={styles.instructionNumber}>3.</Text>
-                  <Text style={styles.instructionText}>Scan this QR code</Text>
-                </View>
-                <View style={styles.instructionRow}>
-                  <Text style={styles.instructionNumber}>4.</Text>
-                  <Text style={styles.instructionText}>Complete payment</Text>
-                </View>
+                <Text style={styles.instructionText}>1. Open your Maybank2u app</Text>
+                <Text style={styles.instructionText}>2. Tap on QR Pay</Text>
+                <Text style={styles.instructionText}>3. Scan this QR code and complete payment</Text>
               </View>
 
               <View style={styles.modalButtons}>
                 <TouchableOpacity 
-                  style={styles.shareButton}
+                  style={styles.modalButton}
                   onPress={handleShareQR}
                 >
-                  <FontAwesome name="share-alt" size={18} color="#003366" />
-                  <Text style={styles.shareButtonText}>Share QR</Text>
+                  <Icon name="share-variant" size={20} color="#007bff" />
+                  <Text style={styles.modalButtonText}>Share QR</Text>
                 </TouchableOpacity>
 
                 <TouchableOpacity 
-                  style={styles.paidButton}
+                  style={[styles.modalButton, styles.paidButton]}
                   onPress={handlePaymentComplete}
                 >
-                  <FontAwesome name="check-circle" size={18} color="#fff" />
-                  <Text style={styles.paidButtonText}>I've Paid</Text>
+                  <Icon name="check-circle-outline" size={20} color="#fff" />
+                  <Text style={[styles.modalButtonText, { color: '#fff' }]}>I've Paid</Text>
                 </TouchableOpacity>
               </View>
             </View>
           </View>
         </Modal>
-      </View>
-    </ScrollView>
+      </ScrollView>
+    </SafeAreaView>
   );
 };
 
@@ -235,26 +200,34 @@ export default Buy;
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#E6F0FF',
+    backgroundColor: '#f5f5f5',
+  },
+  header: {
+    backgroundColor: '#fff',
+    padding: 20,
+    borderBottomWidth: 1,
+    borderBottomColor: '#eee',
+  },
+  headerTitle: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: '#333',
+    textAlign: 'center',
   },
   content: {
     padding: 20,
   },
-  itemCard: {
+  card: {
     backgroundColor: '#fff',
     borderRadius: 12,
     padding: 20,
-    marginBottom: 15,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
+    marginBottom: 20,
+    elevation: 2,
   },
   sectionTitle: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: '#003366',
+    color: '#333',
     marginBottom: 15,
   },
   itemTitle: {
@@ -283,17 +256,6 @@ const styles = StyleSheet.create({
     color: '#333',
     fontWeight: '600',
   },
-  priceCard: {
-    backgroundColor: '#fff',
-    borderRadius: 12,
-    padding: 20,
-    marginBottom: 15,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
-  },
   priceRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -320,23 +282,12 @@ const styles = StyleSheet.create({
   totalLabel: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: '#003366',
+    color: '#333',
   },
   totalValue: {
     fontSize: 20,
     fontWeight: 'bold',
-    color: '#003366',
-  },
-  paymentCard: {
-    backgroundColor: '#fff',
-    borderRadius: 12,
-    padding: 20,
-    marginBottom: 20,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
+    color: '#007bff',
   },
   paymentMethod: {
     flexDirection: 'row',
@@ -353,7 +304,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   confirmButton: {
-    backgroundColor: '#003366',
+    backgroundColor: '#007bff',
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
@@ -365,7 +316,6 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontSize: 18,
     fontWeight: 'bold',
-    marginLeft: 10,
   },
   modalOverlay: {
     flex: 1,
@@ -389,7 +339,7 @@ const styles = StyleSheet.create({
   modalTitle: {
     fontSize: 22,
     fontWeight: 'bold',
-    color: '#003366',
+    color: '#333',
   },
   qrContainer: {
     alignItems: 'center',
@@ -407,7 +357,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 20,
     padding: 15,
-    backgroundColor: '#E6F0FF',
+    backgroundColor: '#f5f5f5',
     borderRadius: 10,
   },
   amountLabel: {
@@ -418,7 +368,7 @@ const styles = StyleSheet.create({
   amountValue: {
     fontSize: 28,
     fontWeight: 'bold',
-    color: '#003366',
+    color: '#333',
   },
   instructionsContainer: {
     marginBottom: 20,
@@ -427,59 +377,34 @@ const styles = StyleSheet.create({
   instructionsTitle: {
     fontSize: 16,
     fontWeight: 'bold',
-    color: '#003366',
+    color: '#333',
     marginBottom: 10,
-  },
-  instructionRow: {
-    flexDirection: 'row',
-    marginBottom: 8,
-  },
-  instructionNumber: {
-    fontSize: 14,
-    fontWeight: 'bold',
-    color: '#003366',
-    marginRight: 10,
-    width: 20,
   },
   instructionText: {
     fontSize: 14,
     color: '#666',
-    flex: 1,
+    marginBottom: 5,
   },
   modalButtons: {
     flexDirection: 'row',
     gap: 10,
   },
-  shareButton: {
+  modalButton: {
     flex: 1,
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#E6F0FF',
+    backgroundColor: '#f5f5f5',
     padding: 14,
     borderRadius: 10,
     gap: 8,
   },
-  shareButtonText: {
-    color: '#003366',
+  modalButtonText: {
+    color: '#007bff',
     fontSize: 16,
     fontWeight: '600',
-    marginLeft: 8,
   },
   paidButton: {
-    flex: 1,
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
     backgroundColor: '#28a745',
-    padding: 14,
-    borderRadius: 10,
-    gap: 8,
-  },
-  paidButtonText: {
-    color: '#fff',
-    fontSize: 16,
-    fontWeight: 'bold',
-    marginLeft: 8,
   },
 });

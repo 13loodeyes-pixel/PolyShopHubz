@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -6,56 +6,61 @@ import {
   TouchableOpacity,
   SafeAreaView,
   StatusBar,
+  Alert,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
+import { useNavigation } from '@react-navigation/native';
+import auth from '@react-native-firebase/auth';
 
 const ProfileScreen = () => {
-  const menuItems = [
-    { id: 1, icon: 'format-list-bulleted', title: 'My Listings' },
-    { id: 2, icon: 'package-variant-closed', title: 'My Orders' },
-    { id: 3, icon: 'bookmark-outline', title: 'Saved Items' },
-    { id: 4, icon: 'cog-outline', title: 'Settings' },
-  ];
+  const navigation = useNavigation();
+  const [user, setUser] = useState(null);
 
-  const handleMenuPress = (title) => {
-    console.log(`${title} pressed`);
-    
+  useEffect(() => {
+    const currentUser = auth().currentUser;
+    setUser(currentUser);
+  }, []);
+
+  const handleLogout = async () => {
+    try {
+      await auth().signOut();
+      navigation.reset({ index: 0, routes: [{ name: 'Login' }] });
+    } catch (error) {
+      Alert.alert('Logout Error', error.message);
+    }
   };
 
-  const handleBackPress = () => {
-    console.log('Back pressed');
-    
+  const menuItems = [
+    { id: 1, icon: 'format-list-bulleted', title: 'My Listings', route: 'MyListings' },
+    { id: 2, icon: 'package-variant-closed', title: 'My Orders', route: 'MyOrders' },
+    { id: 3, icon: 'bookmark-outline', title: 'Saved Items', route: 'SavedItems' },
+    { id: 4, icon: 'cog-outline', title: 'Settings', route: 'Settings' },
+  ];
+
+  const handleMenuPress = (item) => {
+    if (item.route) {
+      navigation.navigate(item.route);
+    }
   };
 
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar backgroundColor="#fff" barStyle="dark-content" />
-      
-      {/* Header */}
-      <View style={styles.header}>
-        <TouchableOpacity onPress={handleBackPress} style={styles.backButton}>
-          <Icon name="arrow-left" size={24} color="#333" />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Profile</Text>
-        <View style={styles.placeholder} />
-      </View>
 
-      {/* Profile Info */}
       <View style={styles.profileSection}>
         <View style={styles.avatarContainer}>
-          <Icon name="account-circle-outline" size={80} color="#ccc" />
+          <Icon name="account-circle" size={80} color="#ccc" />
         </View>
-        <Text style={styles.userName}>Ahmad</Text>
-        <Text style={styles.userRole}>PUO Student</Text>
+        <Text style={styles.userName}>{user?.displayName || 'Guest User'}</Text>
+        <Text style={styles.userEmail}>{user?.email || ''}</Text>
       </View>
 
-      {/* Menu Items */}
       <View style={styles.menuContainer}>
         {menuItems.map((item) => (
           <TouchableOpacity
             key={item.id}
             style={styles.menuItem}
-            onPress={() => handleMenuPress(item.title)}
+            onPress={() => handleMenuPress(item)}
             activeOpacity={0.7}
           >
             <Icon name={item.icon} size={20} color="#666" />
@@ -64,6 +69,10 @@ const ProfileScreen = () => {
           </TouchableOpacity>
         ))}
       </View>
+
+      <TouchableOpacity style={styles.logoutButton} onPress={handleLogout}>
+        <Text style={styles.logoutButtonText}>Logout</Text>
+      </TouchableOpacity>
     </SafeAreaView>
   );
 };
@@ -72,30 +81,6 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#f8f8f8',
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    backgroundColor: '#fff',
-    elevation: 1,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.1,
-    shadowRadius: 2,
-  },
-  backButton: {
-    padding: 4,
-  },
-  headerTitle: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: '#333',
-  },
-  placeholder: {
-    width: 32, // Same width as back button to center the title
   },
   profileSection: {
     backgroundColor: '#fff',
@@ -112,7 +97,7 @@ const styles = StyleSheet.create({
     color: '#333',
     marginBottom: 4,
   },
-  userRole: {
+  userEmail: {
     fontSize: 14,
     color: '#666',
   },
@@ -135,6 +120,19 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: '#333',
     marginLeft: 16,
+  },
+  logoutButton: {
+    backgroundColor: '#fff',
+    marginHorizontal: 16,
+    borderRadius: 12,
+    padding: 16,
+    alignItems: 'center',
+    marginTop: 20,
+  },
+  logoutButtonText: {
+    color: '#ff3b30',
+    fontSize: 16,
+    fontWeight: '600',
   },
 });
 

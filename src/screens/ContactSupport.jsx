@@ -5,14 +5,16 @@ import {
   TouchableOpacity,
   StyleSheet,
   Linking,
-  Alert
+  Alert,
+  SafeAreaView,
+  StatusBar,
 } from 'react-native';
-import FontAwesome from 'react-native-vector-icons/FontAwesome';
+import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 
 const ContactSupport = ({ navigation }) => {
 
   const handleEmail = () => {
-    const email = 'skullcool46@gmail.com'; // Replace with your support email
+    const email = 'skullcool46@gmail.com';
     const subject = 'Support Request';
     const body = 'Hello, I need help with...';
     
@@ -23,7 +25,7 @@ const ContactSupport = ({ navigation }) => {
   };
 
   const handlePhone = () => {
-    const phoneNumber = '+601173137229'; // Replace with your support phone number
+    const phoneNumber = '+601173137229';
     
     Alert.alert(
       'Contact Support',
@@ -44,43 +46,35 @@ const ContactSupport = ({ navigation }) => {
   };
 
   return (
-    <View style={styles.container}>
+    <SafeAreaView style={styles.container}>
+      <StatusBar barStyle="dark-content" backgroundColor="#fff" />
+      <View style={styles.header}>
+        <Text style={styles.headerTitle}>Contact Support</Text>
+      </View>
       <View style={styles.content}>
-        <Text style={styles.title}>Contact Support</Text>
         <Text style={styles.subtitle}>
           We're here to help! Choose how you'd like to reach us.
         </Text>
 
-        {/* Email Button */}
         <TouchableOpacity style={styles.button} onPress={handleEmail}>
-          <FontAwesome name="envelope" size={24} color="#003366" />
+          <Icon name="email-outline" size={24} color="#007bff" style={styles.icon} />
           <View style={styles.buttonTextContainer}>
             <Text style={styles.buttonTitle}>Email Us</Text>
             <Text style={styles.buttonSubtitle}>skullcool46@gmail.com</Text>
           </View>
-          <FontAwesome name="chevron-right" size={20} color="#ccc" />
+          <Icon name="chevron-right" size={24} color="#ccc" />
         </TouchableOpacity>
 
-        {/* Phone Button */}
         <TouchableOpacity style={styles.button} onPress={handlePhone}>
-          <FontAwesome name="phone" size={24} color="#003366" />
+          <Icon name="phone-outline" size={24} color="#007bff" style={styles.icon} />
           <View style={styles.buttonTextContainer}>
             <Text style={styles.buttonTitle}>Call Us</Text>
             <Text style={styles.buttonSubtitle}>+601173137229</Text>
           </View>
-          <FontAwesome name="chevron-right" size={20} color="#ccc" />
-        </TouchableOpacity>
-
-        {/* Back Button */}
-        <TouchableOpacity 
-          style={styles.backButton} 
-          onPress={() => navigation.goBack()}
-        >
-          <FontAwesome name="arrow-left" size={20} color="#003366" />
-          <Text style={styles.backButtonText}>Go Back</Text>
+          <Icon name="chevron-right" size={24} color="#ccc" />
         </TouchableOpacity>
       </View>
-    </View>
+    </SafeAreaView>
   );
 };
 
@@ -89,25 +83,29 @@ export default ContactSupport;
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#E6F0FF',
+    backgroundColor: '#f5f5f5',
+  },
+  header: {
+    backgroundColor: '#fff',
+    padding: 20,
+    borderBottomWidth: 1,
+    borderBottomColor: '#eee',
+  },
+  headerTitle: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: '#333',
+    textAlign: 'center',
   },
   content: {
     flex: 1,
     padding: 20,
-    justifyContent: 'center',
-  },
-  title: {
-    fontSize: 28,
-    fontWeight: 'bold',
-    color: '#003366',
-    marginBottom: 10,
-    textAlign: 'center',
   },
   subtitle: {
     fontSize: 16,
-    color: '#666',
-    marginBottom: 40,
+    color: '#888',
     textAlign: 'center',
+    marginBottom: 40,
   },
   button: {
     flexDirection: 'row',
@@ -116,37 +114,22 @@ const styles = StyleSheet.create({
     padding: 20,
     borderRadius: 12,
     marginBottom: 15,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
+    elevation: 2,
+  },
+  icon: {
+    marginRight: 20,
   },
   buttonTextContainer: {
     flex: 1,
-    marginLeft: 15,
   },
   buttonTitle: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: '#003366',
+    color: '#333',
     marginBottom: 4,
   },
   buttonSubtitle: {
     fontSize: 14,
-    color: '#666',
-  },
-  backButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 30,
-    padding: 15,
-  },
-  backButtonText: {
-    fontSize: 16,
-    color: '#003366',
-    marginLeft: 10,
-    fontWeight: '600',
+    color: '#888',
   },
 });

@@ -24,7 +24,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     window = UIWindow(frame: UIScreen.main.bounds)
 
     factory.startReactNative(
-      withModuleName: "puo_marketplace",
+      withModuleName: "PolyShopHubz",
       in: window,
       launchOptions: launchOptions
     )

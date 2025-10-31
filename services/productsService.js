@@ -1,248 +1,161 @@
-// src/services/productsService.js
-import { db, storageService } from './firebaseConfig';
+// services/firestoreService.js - REACT NATIVE FIREBASE VERSION
+import firestore from '@react-native-firebase/firestore';
 
-// 🔹 Upload image to Firebase Storage
-export const uploadImageAsync = async (uri, folder = 'products') => {
+// ✅ TEST CONNECTION - RN FIREBASE
+export const testFirestoreConnection = async () => {
   try {
-    const filename = uri.substring(uri.lastIndexOf('/') + 1);
-    const timestamp = Date.now();
-    const path = `${folder}/${timestamp}_${filename}`;
+    console.log('🔄 Testing React Native Firestore connection...');
     
-    const reference = storageService.ref(path);
-    await reference.putFile(uri);
+    const testRef = await firestore()
+      .collection('testConnection')
+      .add({
+        message: 'Test connection from React Native',
+        timestamp: firestore.FieldValue.serverTimestamp(),
+      });
+      
+    console.log('✅ React Native Firestore connected! Doc ID:', testRef.id);
     
-    const url = await reference.getDownloadURL();
-    return url;
+    // Optional: Clean up test document
+    await testRef.delete();
+    
+    return true;
   } catch (error) {
-    console.error('Error uploading image:', error);
-    throw error;
+    console.error('❌ RN Firestore connection failed:', error.code, error.message);
+    
+    // Specific error handling
+    if (error.code === 'permission-denied') {
+      console.error('💡 Check Firestore security rules!');
+    } else if (error.code === 'unavailable') {
+      console.error('💡 Check internet connection!');
+    }
+    
+    return false;
   }
 };
 
-// 🔹 Delete image from Firebase Storage
-export const deleteImage = async (imageUrl) => {
+// ✅ CREATE PRODUCT - RN FIREBASE
+export const createProduct = async (productData) => {
   try {
-    const reference = storageService.refFromURL(imageUrl);
-    await reference.delete();
-  } catch (error) {
-    console.error('Error deleting image:', error);
-    throw error;
-  }
-};
-
-// 🔹 Add a new product
-export const addProduct = async (productData) => {
-  try {
-    const docRef = await db.collection('products').add({
+    console.log('🔄 Creating product with React Native Firebase...');
+    
+    const dataWithTimestamp = {
       ...productData,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-      status: 'active'
-    });
-    return docRef.id;
+      title_lowercase: productData.title.toLowerCase(),
+      createdAt: firestore.FieldValue.serverTimestamp(),
+      updatedAt: firestore.FieldValue.serverTimestamp(),
+    };
+    
+    const docRef = await firestore()
+      .collection('products')
+      .add(dataWithTimestamp);
+      
+    console.log('✅ Product created with ID:', docRef.id);
+    
+    return { 
+      success: true, 
+      docId: docRef.id, 
+      data: { id: docRef.id, ...dataWithTimestamp } 
+    };
   } catch (error) {
-    console.error('Error adding product:', error);
+    console.error('❌ Create product error:', error.code, error.message);
     throw error;
   }
 };
 
-// 🔹 Fetch all active products
-export const getAllProducts = async () => {
+// ✅ GET PRODUCTS - RN FIREBASE
+export const getProducts = async (lastVisible = null) => {
   try {
-    const snapshot = await db
+    let query = firestore()
       .collection('products')
-      .where('status', '==', 'active')
       .orderBy('createdAt', 'desc')
+      .limit(10); // Limit to 10 products per page
+
+    if (lastVisible) {
+      query = query.startAfter(lastVisible);
+    }
+
+    const snapshot = await query.get();
+
+    const products = snapshot.docs.map(doc => ({
+      id: doc.id,
+      ...doc.data()
+    }));
+
+    const newLastVisible = snapshot.docs[snapshot.docs.length - 1];
+    
+    console.log(`✅ Retrieved ${products.length} products`);
+    return { products, lastVisible: newLastVisible };
+  } catch (error) {
+    console.error('❌ Get products error:', error);
+    throw error;
+  }
+};
+
+// ✅ GET PRODUCT BY ID - RN FIREBASE
+export const getProductById = async (productId) => {
+  try {
+    const doc = await firestore()
+      .collection('products')
+      .doc(productId)
       .get();
     
-    return snapshot.docs.map(doc => ({ 
-      id: doc.id, 
-      ...doc.data() 
-    }));
-  } catch (error) {
-    console.error('Error fetching products:', error);
-    throw error;
-  }
-};
-
-// 🔹 Get single product
-export const getProduct = async (productId) => {
-  try {
-    const doc = await db.collection('products').doc(productId).get();
     if (doc.exists) {
       return { id: doc.id, ...doc.data() };
+    } else {
+      throw new Error('Product not found');
     }
-    return null;
   } catch (error) {
-    console.error('Error fetching product:', error);
+    console.error('❌ Get product by ID error:', error);
     throw error;
   }
 };
 
-// 🔹 Update product (e.g., mark as sold)
-export const updateProduct = async (productId, updatedData) => {
+// ✅ SEARCH PRODUCTS - RN FIREBASE
+export const searchProducts = async (searchText) => {
   try {
-    await db.collection('products').doc(productId).update({
-      ...updatedData,
-      updatedAt: new Date()
-    });
-  } catch (error) {
-    console.error('Error updating product:', error);
-    throw error;
-  }
-};
+    console.log('🔄 Searching products with React Native Firebase...');
+    let query = firestore().collection('products');
 
-// 🔹 Delete product
-export const deleteProduct = async (productId) => {
-  try {
-    // Get product to delete images
-    const product = await getProduct(productId);
-    
-    if (product) {
-      // Delete all product images
-      if (product.photos && product.photos.length > 0) {
-        for (const photoUrl of product.photos) {
-          try {
-            await deleteImage(photoUrl);
-          } catch (error) {
-            console.error('Error deleting photo:', error);
-          }
-        }
-      }
-      
-      // Delete QR code image if exists
-      if (product.paymentQRCode) {
-        try {
-          await deleteImage(product.paymentQRCode);
-        } catch (error) {
-          console.error('Error deleting QR code:', error);
-        }
-      }
+    if (searchText) {
+      const lowercasedSearchText = searchText.toLowerCase();
+      query = query
+        .where('title_lowercase', '>=', lowercasedSearchText)
+        .where('title_lowercase', '<=', lowercasedSearchText + '\uf8ff');
     }
-    
-    // Delete product document
-    await db.collection('products').doc(productId).delete();
-  } catch (error) {
-    console.error('Error deleting product:', error);
-    throw error;
-  }
-};
 
-// 🔹 Get products by seller
-export const getProductsBySeller = async (sellerId) => {
-  try {
-    const snapshot = await db
-      .collection('products')
-      .where('sellerId', '==', sellerId)
-      .orderBy('createdAt', 'desc')
-      .get();
-    
-    return snapshot.docs.map(doc => ({ 
-      id: doc.id, 
-      ...doc.data() 
+    const snapshot = await query.get();
+
+    const products = snapshot.docs.map(doc => ({
+      id: doc.id,
+      ...doc.data()
     }));
+    
+    console.log(`✅ Found ${products.length} products for search term: ${searchText}`);
+    return products;
   } catch (error) {
-    console.error('Error fetching seller products:', error);
+    console.error('❌ Search products error:', error);
     throw error;
   }
 };
 
-// 🔹 Get products by category
+// ✅ GET PRODUCTS BY CATEGORY - RN FIREBASE
 export const getProductsByCategory = async (category) => {
   try {
-    const snapshot = await db
+    console.log(`🔄 Fetching products for category: ${category}...`);
+    const snapshot = await firestore()
       .collection('products')
       .where('category', '==', category)
-      .where('status', '==', 'active')
-      .orderBy('createdAt', 'desc')
       .get();
-    
-    return snapshot.docs.map(doc => ({ 
-      id: doc.id, 
-      ...doc.data() 
+
+    const products = snapshot.docs.map(doc => ({
+      id: doc.id,
+      ...doc.data()
     }));
-  } catch (error) {
-    console.error('Error fetching products by category:', error);
-    throw error;
-  }
-};
 
-// 🔹 Search products
-export const searchProducts = async (searchTerm) => {
-  try {
-    const snapshot = await db
-      .collection('products')
-      .where('status', '==', 'active')
-      .get();
-    
-    // Client-side filtering (Firestore doesn't have full-text search)
-    return snapshot.docs
-      .map(doc => ({ id: doc.id, ...doc.data() }))
-      .filter(product => 
-        product.title?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        product.description?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        product.category?.toLowerCase().includes(searchTerm.toLowerCase())
-      );
+    console.log(`✅ Found ${products.length} products in category: ${category}`);
+    return products;
   } catch (error) {
-    console.error('Error searching products:', error);
-    throw error;
-  }
-};
-
-// 🔹 Increment product views
-export const incrementViews = async (productId) => {
-  try {
-    const productRef = db.collection('products').doc(productId);
-    const doc = await productRef.get();
-    
-    if (doc.exists) {
-      const currentViews = doc.data().views || 0;
-      await productRef.update({
-        views: currentViews + 1
-      });
-    }
-  } catch (error) {
-    console.error('Error incrementing views:', error);
-    throw error;
-  }
-};
-
-// 🔹 Toggle like on product
-export const toggleLike = async (productId, userId) => {
-  try {
-    const productRef = db.collection('products').doc(productId);
-    const doc = await productRef.get();
-    
-    if (doc.exists) {
-      const currentLikes = doc.data().likes || 0;
-      const likedBy = doc.data().likedBy || [];
-      
-      const hasLiked = likedBy.includes(userId);
-      
-      await productRef.update({
-        likes: hasLiked ? currentLikes - 1 : currentLikes + 1,
-        likedBy: hasLiked 
-          ? likedBy.filter(id => id !== userId)
-          : [...likedBy, userId]
-      });
-      
-      return !hasLiked; // Return new like status
-    }
-  } catch (error) {
-    console.error('Error toggling like:', error);
-    throw error;
-  }
-};
-
-// 🔹 Mark product as sold
-export const markAsSold = async (productId) => {
-  try {
-    await updateProduct(productId, {
-      status: 'sold',
-      soldAt: new Date()
-    });
-  } catch (error) {
-    console.error('Error marking as sold:', error);
+    console.error('❌ Get products by category error:', error);
     throw error;
   }
 };
